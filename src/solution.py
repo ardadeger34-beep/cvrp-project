@@ -1,12 +1,4 @@
 # src/solution.py
-"""
-Solution format: list[list[int]]   e.g. [[3, 7, 1], [5, 2]]
-- Each inner list is one route (one drone).
-- The depot (0) is NOT written in the routes; every route implicitly
-  starts and ends at the depot.
-- Customer ids are 1..n.
-"""
-
 import numbers
 
 TOL = 1e-6   # tolerance for floating-point comparisons

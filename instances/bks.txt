@@ -1,0 +1,5 @@
+# Best-known solution values from CVRPLIB (Augerat Set A, all proven optimal)
+A-n32-k5   784
+A-n45-k6   944
+A-n60-k9   1354
+A-n80-k10  1763
