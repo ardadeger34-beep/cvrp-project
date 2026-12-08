@@ -1,30 +1,4 @@
 # src/parser.py
-"""
-Parser for the TSPLIB/CVRPLIB file format (Task 2a: "Write a small parser
-for the TSPLIB/CVRPLIB file format yourself").
-
-File layout (Augerat Set A):
-    NAME : A-n32-k5
-    COMMENT : (...)
-    TYPE : CVRP
-    DIMENSION : 32
-    EDGE_WEIGHT_TYPE : EUC_2D
-    CAPACITY : 100
-    NODE_COORD_SECTION
-     1 82 76            <- node id, x, y   (node ids start at 1)
-     ...
-    DEMAND_SECTION
-    1 0                 <- node id, demand
-    ...
-    DEPOT_SECTION
-     1                  <- depot node id
-     -1                 <- end of section
-    EOF
-
-Our internal convention (see src/instance.py): depot = index 0,
-customers = indices 1..n. The parser therefore puts the depot first and
-renumbers the remaining nodes in file order.
-"""
 
 import os
 import re
@@ -36,10 +10,6 @@ SECTIONS = {"NODE_COORD_SECTION", "DEMAND_SECTION", "DEPOT_SECTION"}
 
 
 def load_bks(path):
-    """
-    Read the BKS table (instances/bks.txt): one 'name value' pair per line.
-    Lines starting with '#' are comments. Returns {name: value}.
-    """
     table = {}
     if not os.path.exists(path):
         return table
@@ -54,13 +24,6 @@ def load_bks(path):
 
 
 def parse(path, bks=None):
-    """
-    Read a CVRPLIB .vrp file and return an Instance.
-
-    path : path to the .vrp file
-    bks  : best-known solution value. If None, it is looked up in
-           bks.txt next to the .vrp file (values taken from CVRPLIB).
-    """
     header = {}
     coords_by_id = {}
     demand_by_id = {}
@@ -140,24 +103,17 @@ def parse(path, bks=None):
         table = load_bks(os.path.join(os.path.dirname(path), "bks.txt"))
         bks = table.get(name)
 
+    # --- Bosphorus penalty: only our MediDrone files have this header ------
+    #     (CVRPLIB benchmarks have no penalty -> 0)
+    penalty = float(header.get("BOSPHORUS_PENALTY", 0))
+    if penalty.is_integer():
+        penalty = int(penalty)
+
     # CVRPLIB rounds distances to the nearest integer -> round_dist=True
     return Instance(name, coords, demand, Q, K=K, bks=bks,
-                    penalty=0, round_dist=True)
-
+                    penalty=penalty, round_dist=True)
 
 def read_sol(path):
-    """
-    Read a CVRPLIB .sol file and return (routes, cost).
-
-    Format:
-        Route #1: 21 31 19 17 13 7 26
-        ...
-        Cost 784
-
-    In CVRPLIB solution files the depot is node 0 and customers are numbered
-    1..n, which is exactly our internal convention, so no renumbering is needed.
-    cost is None if the file has no 'Cost' line.
-    """
     routes, cost = [], None
     with open(path) as f:
         for raw in f:
