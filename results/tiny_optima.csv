@@ -1,0 +1,4 @@
+instance,n,K,opt,routes,partitions,feasible_partitions,distinct_groups_solved,seconds
+MediDrone-tiny-n7,7,3,1506,2 6 1 3 | 5 4 7,877,363,125,0.005
+MediDrone-tiny-n8,8,3,2958,3 4 1 6 7 | 2 5 8,4140,955,206,0.008
+MediDrone-tiny-n9,9,3,2802,1 2 4 5 3 | 6 9 7 8,21147,2203,309,0.015
