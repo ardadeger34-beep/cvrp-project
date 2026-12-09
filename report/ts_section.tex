@@ -1,0 +1,282 @@
+% =====================================================================
+% Tabu Search section (Person 3) -- paste into the Overleaf report.
+% Needs: \usepackage{amsmath, algorithm, algpseudocode, graphicx, booktabs}
+% Figures: results/ts_complexity_loglog.png, results/ts_param_tenure_A-n80-k10.png
+% =====================================================================
+
+\section{Tabu Search}
+\label{sec:ts}
+
+\subsection{Search space and objective}
+A solution is a set of at most $K$ routes; every customer is in exactly one
+route. We keep the fleet bound $K$ as a \emph{hard} constraint (the search
+works with $K$ route slots, some of which may be empty) and the capacity $Q$ as
+a \emph{soft} constraint. The search minimises the penalised cost
+\begin{equation}
+  f(S) = \mathrm{dist}(S) + \lambda \cdot \mathrm{over}(S),\qquad
+  \mathrm{over}(S) = \sum_{r\in S} \max(0,\, L_r - Q),
+\end{equation}
+where $L_r$ is the load of route $r$. Allowing temporary capacity violations
+lets the search cross infeasible regions instead of being trapped behind them,
+which matters on tight instances such as A-n45-k6 (98.8\,\% of the fleet
+capacity is used). Only capacity-feasible solutions can become the reported best
+solution. In all our experiments every reported solution passed Person~1's checker.
+
+The penalty weight $\lambda$ is self-adjusting, following the idea of Gendreau, Hertz \& Laporte (1994):
+every 20 iterations, if less than 25\,\% of the visited solutions were feasible
+$\lambda \leftarrow 1.25\lambda$; if more than 60\,\% were feasible
+$\lambda \leftarrow \lambda/1.25$. The initial value is
+$\lambda_0 = \max_i d(0,i)/10$ (the same as in the GA).
+
+\paragraph{Start solution.} The search starts from the Clarke--Wright solution
+(Task~5). If it uses more than $K$ routes (A-n45-k6: 7 routes, $K=6$), the
+lightest routes are dissolved and their customers are inserted at the cheapest
+position (distance $+\lambda\cdot$ extra overload) until $K$ routes remain. The
+penalised search then repairs the capacity violations.
+
+\subsection{Neighbourhood and $O(1)$ delta evaluation}
+Let $p,s$ be the predecessor and successor of customer $u$ (0 = depot),
+$p_v,s_v$ those of $v$, $q_u$ the demand of $u$, $L_A$ the load of the route $A$
+that contains $u$, and $\mathrm{ov}(L)=\max(0,L-Q)$. Four move types are used:
+
+\begin{itemize}
+  \item \textbf{Relocate} $u$ from route $A$ to the position between $x$ and $y$
+    in route $B$, with $(x,y) = (p_v,v)$ or $(v,s_v)$:
+    \begin{align*}
+      \Delta_{\mathrm{dist}} &= d(p,s) - d(p,u) - d(u,s) + d(x,u) + d(u,y) - d(x,y),\\
+      \Delta_{\mathrm{over}} &= \mathrm{ov}(L_A - q_u) - \mathrm{ov}(L_A)
+                              + \mathrm{ov}(L_B + q_u) - \mathrm{ov}(L_B).
+    \end{align*}
+    $B = A$ (intra-route relocate) and $B$ = an empty slot (opens a new route,
+    only while fewer than $K$ routes are used) are also allowed.
+  \item \textbf{Swap} $u \in A$ and $v \in B$:
+    \begin{align*}
+      \Delta_{\mathrm{dist}} &= d(p,v) + d(v,s) - d(p,u) - d(u,s)
+                              + d(p_v,u) + d(u,s_v) - d(p_v,v) - d(v,s_v),\\
+      \Delta_{\mathrm{over}} &= \mathrm{ov}(L_A - q_u + q_v) - \mathrm{ov}(L_A)
+                              + \mathrm{ov}(L_B - q_v + q_u) - \mathrm{ov}(L_B).
+    \end{align*}
+  \item \textbf{2-opt} (intra-route): remove $(a,b),(c,e)$, add $(a,c),(b,e)$
+    and reverse the segment $b\ldots c$. Because $d$ is symmetric the reversed
+    segment keeps its length:
+    $\Delta_{\mathrm{dist}} = d(a,c) + d(b,e) - d(a,b) - d(c,e)$,
+    $\Delta_{\mathrm{over}} = 0$.
+  \item \textbf{2-opt*} (inter-route tail exchange, Potvin \& Rousseau 1995), two orientations:
+    $A' = A[\ldots u] + B[v\ldots]$, $B' = B[\ldots p_v] + A[s\ldots]$ with
+    $\Delta_{\mathrm{dist}} = d(u,v) + d(p_v,s) - d(u,s) - d(p_v,v)$,
+    and the mirrored move that adds the arc $(v,u)$.
+    The new loads come from prefix loads $P(c)$ (load of the route up to and
+    including $c$): $L_{A'} = P(u) + L_B - P(p_v)$, $L_{B'} = P(p_v) + L_A - P(u)$.
+\end{itemize}
+
+Every formula reads a constant number of distances and loads, so a candidate
+is scored in $O(1)$. The state (route of each customer, its position, prefix
+loads, route loads) is refreshed only for the one or two routes changed by the
+applied move, in $O(L)$, where $L$ is the maximum number of customers in a
+route.
+
+\paragraph{Granular neighbourhood.} For inter-route moves, $v$ is restricted to
+the $G=15$ nearest customers of $u$ (Toth \& Vigo, 2003). One iteration
+therefore scores $O(nG)$ inter-route candidates plus $\sum_r m_r^2/2$ intra-route
+2-opt candidates.
+
+\paragraph{Correctness check.} With \texttt{check\_delta=True} the code
+recomputes the full cost and the overload from scratch after \emph{every}
+applied move and compares them with the running value obtained from the deltas.
+\texttt{tests/test\_ts.py} runs this on A-n32-k5, A-n45-k6 and MediDrone-n100
+(all four move types, feasible and overloaded states, with restarts). It also
+checks that TS reaches the exact optima of the tiny instances
+($n=7,8,9$; ground truth from Person~1's exact solver).
+
+\subsection{Tabu list, aspiration and diversification}
+\paragraph{Tabu attribute.} We use arcs. Every arc removed by the applied move
+becomes tabu for $\theta + U\{0,\ldots,\lfloor\theta/2\rfloor\}$ iterations, and
+a move is tabu if it would re-create a tabu arc. One rule thus blocks the
+reverse of every move type: moving $u$ back, swapping back, or undoing a 2-opt.
+The random part of the tenure helps to break cycles of a fixed length.
+\paragraph{Aspiration.} A tabu move is accepted if it produces a
+capacity-feasible solution that is better than the best solution found so far.
+\paragraph{Move selection.} At each iteration the best admissible move is
+applied, \emph{even if it makes the solution worse}. Ties are broken by
+scanning the customers in a random order (the seed is the only source of
+randomness, so runs are reproducible).
+\paragraph{Diversification.} If the best feasible solution has not improved for
+1500 iterations, the search restarts from the best solution after 5 random
+relocations, with an empty tabu list.
+
+\begin{algorithm}[t]
+\caption{Tabu Search for the CVRP}
+\label{alg:ts}
+\begin{algorithmic}[1]
+\Require instance, time budget $T$, tenure $\theta$, neighbours $G$
+\State $S \gets$ \textsc{ReduceToK}(\textsc{ClarkeWright}()) \Comment{$\le K$ routes}
+\State $S^\star \gets S$ if $S$ is feasible else $\emptyset$;\quad $\lambda \gets \lambda_0$;\quad tabu $\gets \emptyset$
+\While{elapsed $< T$}
+  \State $m^\star \gets$ none
+  \ForAll{customers $u$ (random order)}
+    \ForAll{$v \in \mathrm{near}_G(u)$, move $m \in$ \{relocate, swap, 2-opt*\}$(u,v)$}
+      \State compute $\Delta_{\mathrm{dist}}(m), \Delta_{\mathrm{over}}(m)$ in $O(1)$
+      \If{$\Delta_{\mathrm{dist}} + \lambda\Delta_{\mathrm{over}} <$ best so far \textbf{and}
+          ($m$ adds no tabu arc \textbf{or} aspiration holds)}
+        \State $m^\star \gets m$
+      \EndIf
+    \EndFor
+  \EndFor
+  \State also scan all intra-route 2-opt moves in the same way
+  \State apply $m^\star$ to $S$ \Comment{$O(L)$ state update}
+  \State make the arcs removed by $m^\star$ tabu for $\theta + U\{0..\theta/2\}$ iterations
+  \If{$\mathrm{over}(S) = 0$ \textbf{and} $\mathrm{dist}(S) < \mathrm{dist}(S^\star)$}
+    \State $S^\star \gets S$
+  \EndIf
+  \State every 20 iterations: adapt $\lambda$ from the share of feasible iterations
+  \If{no improvement of $S^\star$ for 1500 iterations}
+    \State $S \gets S^\star$ + 5 random relocations;\quad tabu $\gets \emptyset$
+  \EndIf
+\EndWhile
+\State \Return $S^\star$ \Comment{checked with Person~1's \texttt{check}}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Complexity (Task 6)}
+Let $n$ be the number of customers, $G$ the granular neighbourhood size,
+$m_r$ the number of customers of route $r$ and $L=\max_r m_r$.
+
+\begin{itemize}
+  \item \textbf{Preprocessing}: nearest-neighbour lists $O(n^2\log n)$, once;
+    Clarke--Wright start $O(n^2\log n)$.
+  \item \textbf{Candidates per iteration}:
+    $C = O(nG) + \sum_r O(m_r^2) = O(nG + nL) = O(n(G+L))$,
+    because $\sum_r m_r^2 \le L\sum_r m_r = nL$.
+  \item \textbf{One iteration with delta evaluation}: $C$ candidates at
+    $O(1)$ each, plus an $O(L)$ update for the applied move, plus the tabu
+    lookups ($O(1)$ hash lookups per candidate that beats the current best):
+    \[
+      T_{\mathrm{iter}}^{\Delta} = O\big(n(G+L)\big).
+    \]
+  \item \textbf{One iteration with full re-evaluation}: every candidate costs
+    $O(n)$, so $T_{\mathrm{iter}}^{\mathrm{full}} = O\big(n^2(G+L)\big)$.
+    Delta evaluation saves a factor $\Theta(n)$ per iteration.
+  \item \textbf{Total}: $O(I \cdot n(G+L))$ for $I$ iterations, plus $O(n)$
+    for each new best solution (copy and full re-evaluation) and for each
+    restart (state rebuild). Both happen rarely. With a fixed time budget, $I$
+    shrinks roughly like $1/n$.
+\end{itemize}
+
+With $Q=100$ and demands in $[1,30]$, $L$ stays bounded ($\approx 10$--$12$),
+and $G=15$ is a constant, so we expect an iteration time linear in $n$ with
+delta evaluation and quadratic in $n$ without it.
+
+\paragraph{Measurement.} Random instances (the same generator as the GA
+analysis: uniform coordinates, demands $U[1,30]$, $Q=100$, Bosphorus penalty
+150), 150 iterations, 3 seeds per $n$
+(\texttt{experiments/ts\_complexity.py}). The full-re-evaluation iteration time
+is estimated as $C(n)$ times the measured time of one \texttt{evaluate()}
+call. This is a \emph{lower bound}: a TS without delta evaluation would also
+have to copy and modify the solution for every candidate. We did not run that
+variant, because at $n=800$ one iteration would take several seconds.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{rrrrrr}
+\toprule
+$n$ & $C$ & $L$ & iteration, delta & iteration, full re-eval & speed-up\\
+\midrule
+25  & 1\,538  & 6.0  & 0.41 ms  & 3.1 ms   & $\times 8$ \\
+50  & 2\,972  & 9.0  & 1.05 ms  & 16 ms    & $\times 16$ \\
+100 & 6\,062  & 9.7  & 2.37 ms  & 67 ms    & $\times 28$ \\
+200 & 12\,279 & 10.0 & 4.88 ms  & 270 ms   & $\times 55$ \\
+400 & 24\,802 & 11.7 & 11.03 ms & 1.09 s   & $\times 99$ \\
+800 & 50\,160 & 11.7 & 15.13 ms & 3.42 s   & $\times 226$ \\
+\bottomrule
+\end{tabular}
+\caption{TS: candidates per iteration $C$, longest route $L$, and time per
+iteration.}
+\label{tab:ts-complexity}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{ts_complexity_loglog.png}
+\caption{Log-log plot of the measured times. The fitted slopes match the theory:
+$C(n)$ 1.01, delta iteration 1.07, one candidate 0.06 ($\approx$ constant),
+one full evaluation 1.01, full-re-evaluation iteration 2.02.}
+\label{fig:ts-complexity}
+\end{figure}
+
+The delta iteration's slope is slightly above 1 because $L$ grows a little
+(6 $\to$ 11.7) as $n$ increases. The time per candidate is constant
+(0.26--0.44\,$\mu$s, no trend in $n$). The speed-up of delta evaluation grows
+linearly with $n$, as predicted.
+
+\subsection{Parameter study: tabu tenure (Task 7)}
+\texttt{experiments/ts\_param\_study.py}, A-n80-k10, 10 seeds, 10\,s per run,
+$\theta \in \{0,3,7,15,30,60,120\}$. We chose A-n80-k10, the largest Set~A instance in our benchmark, because its
+gaps do not saturate at 0 and the settings can be told apart by the mean gap.
+A short check on A-n45-k6 (3 seeds, 3\,s per run) shows the same
+long-tenure problem. $\theta = 7$ and $\theta = 15$ reached the BKS 944 in all runs.
+$\theta \ge 30$ reached it in only 2 of 9 runs and otherwise stopped at 975. The budget is shorter than the
+60\,s of the main comparison, to keep the study at $7\times 10$ runs. As a cycling indicator, we report the number
+of distinct $(\mathrm{dist}, \mathrm{over})$ states visited divided by the
+number of iterations. Two different solutions with the same distance and the
+same overload count as one state, so this is an approximation.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{rrrrr}
+\toprule
+$\theta$ & mean gap (\%) & std & best cost & distinct / iterations \\
+\midrule
+0   & 3.22 & 0.61 & 1799 & 0.015 \\
+3   & 3.09 & 0.39 & 1800 & 0.015 \\
+7   & 1.64 & 0.82 & 1771 & 0.035 \\
+\textbf{15} & \textbf{1.04} & 0.42 & \textbf{1764} & 0.078 \\
+30  & 1.11 & 0.59 & 1770 & 0.111 \\
+60  & 3.39 & 0.04 & 1821 & 0.145 \\
+120 & 3.39 & 0.04 & 1821 & 0.232 \\
+\bottomrule
+\end{tabular}
+\caption{Tenure study on A-n80-k10 (BKS 1763).}
+\label{tab:ts-tenure}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{ts_param_tenure_A-n80-k10.png}
+\caption{Tabu tenure vs.\ gap (left) and vs.\ the share of distinct states
+(right).}
+\label{fig:ts-tenure}
+\end{figure}
+
+The curve is U-shaped:
+\begin{itemize}
+  \item \textbf{Too short} ($\theta \le 3$): the search cycles. Only
+    1.5\,\% of the iterations reach a new state, so the search keeps returning
+    to the same few local optima.
+  \item \textbf{Medium} ($\theta = 15$--$30$): the best results, with a mean gap of
+    1.0--1.1\,\%. The best run (1764) is 0.06\,\% above the BKS.
+  \item \textbf{Too long} ($\theta \ge 60$): diversity keeps increasing, but
+    so many arcs are tabu that almost every improving move is forbidden. The
+    search wanders without converging. All 10 seeds stop at almost the same
+    solution (gap 3.4\,\%, std 0.04).
+\end{itemize}
+We use $\theta = 15$ as the default. This is the classical trade-off between
+intensification (short memory) and diversification (long memory).
+
+% ---------------------------------------------------------------------
+% References used in this section (add to the .bib file):
+% @article{gendreau1994,
+%   author  = {Gendreau, Michel and Hertz, Alain and Laporte, Gilbert},
+%   title   = {A Tabu Search Heuristic for the Vehicle Routing Problem},
+%   journal = {Management Science}, volume = {40}, number = {10},
+%   pages   = {1276--1290}, year = {1994}}
+% @article{toth2003,
+%   author  = {Toth, Paolo and Vigo, Daniele},
+%   title   = {The Granular Tabu Search and Its Application to the
+%              Vehicle-Routing Problem},
+%   journal = {INFORMS Journal on Computing}, volume = {15}, number = {4},
+%   pages   = {333--346}, year = {2003}}
+% @article{potvin1995,
+%   author  = {Potvin, Jean-Yves and Rousseau, Jean-Marc},
+%   title   = {An Exchange Heuristic for Routeing Problems with Time Windows},
+%   journal = {Journal of the Operational Research Society},
+%   volume  = {46}, number = {12}, pages = {1433--1446}, year = {1995}}
