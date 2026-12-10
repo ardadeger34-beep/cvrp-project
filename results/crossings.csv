@@ -1,0 +1,4 @@
+instance,algorithm,cost,routes,crossing_routes,crossing_edges
+MediDrone-n100,cw,21849,18,9,18
+MediDrone-n100,ga,20441.0,17,8,16
+MediDrone-n100,ts,20398,17,8,16
