@@ -1,0 +1,164 @@
+{
+ "MediDrone-tiny-n7|cw": {
+  "cost": 1506,
+  "seed": 1,
+  "routes": [
+   [
+    2,
+    6,
+    1,
+    3
+   ],
+   [
+    5,
+    4,
+    7
+   ]
+  ]
+ },
+ "MediDrone-tiny-n7|ga": {
+  "cost": 1506.0,
+  "seed": 1,
+  "routes": [
+   [
+    7,
+    4,
+    5
+   ],
+   [
+    2,
+    6,
+    1,
+    3
+   ]
+  ]
+ },
+ "MediDrone-tiny-n7|ts": {
+  "cost": 1506,
+  "seed": 1,
+  "routes": [
+   [
+    2,
+    6,
+    1,
+    3
+   ],
+   [
+    5,
+    4,
+    7
+   ]
+  ]
+ },
+ "MediDrone-tiny-n8|cw": {
+  "cost": 2958,
+  "seed": 1,
+  "routes": [
+   [
+    2,
+    5,
+    8
+   ],
+   [
+    7,
+    6,
+    1,
+    4,
+    3
+   ]
+  ]
+ },
+ "MediDrone-tiny-n8|ga": {
+  "cost": 2958.0,
+  "seed": 1,
+  "routes": [
+   [
+    8,
+    5,
+    2
+   ],
+   [
+    7,
+    6,
+    1,
+    4,
+    3
+   ]
+  ]
+ },
+ "MediDrone-tiny-n8|ts": {
+  "cost": 2958,
+  "seed": 1,
+  "routes": [
+   [
+    2,
+    5,
+    8
+   ],
+   [
+    7,
+    6,
+    1,
+    4,
+    3
+   ]
+  ]
+ },
+ "MediDrone-tiny-n9|cw": {
+  "cost": 2802,
+  "seed": 1,
+  "routes": [
+   [
+    1,
+    2,
+    4,
+    5,
+    3
+   ],
+   [
+    6,
+    9,
+    7,
+    8
+   ]
+  ]
+ },
+ "MediDrone-tiny-n9|ga": {
+  "cost": 2802.0,
+  "seed": 1,
+  "routes": [
+   [
+    3,
+    5,
+    4,
+    2,
+    1
+   ],
+   [
+    6,
+    9,
+    7,
+    8
+   ]
+  ]
+ },
+ "MediDrone-tiny-n9|ts": {
+  "cost": 2802,
+  "seed": 1,
+  "routes": [
+   [
+    1,
+    2,
+    4,
+    5,
+    3
+   ],
+   [
+    6,
+    9,
+    7,
+    8
+   ]
+  ]
+ }
+}

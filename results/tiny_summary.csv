@@ -1,0 +1,10 @@
+instance,n,algorithm,runs,feasible_runs,best_any,best,mean,std,mean_time_s,mean_time_to_best_s,bks,best_gap_%,mean_gap_%,opt,hits_opt
+MediDrone-tiny-n7,7,cw,1,1,1506,1506,1506,0.0,0.0,0.0,,,,1506.0,1
+MediDrone-tiny-n7,7,ga,10,10,1506.0,1506.0,1506.0,0.0,5.0,0.002,,,,1506.0,10
+MediDrone-tiny-n7,7,ts,10,10,1506,1506,1506,0.0,5.0,0.0,,,,1506.0,10
+MediDrone-tiny-n8,8,cw,1,1,2958,2958,2958,0.0,0.0,0.0,,,,2958.0,1
+MediDrone-tiny-n8,8,ga,10,10,2958.0,2958.0,2958.0,0.0,5.0,0.004,,,,2958.0,10
+MediDrone-tiny-n8,8,ts,10,10,2958,2958,2958,0.0,5.0,0.0,,,,2958.0,10
+MediDrone-tiny-n9,9,cw,1,1,2802,2802,2802,0.0,0.0,0.0,,,,2802.0,1
+MediDrone-tiny-n9,9,ga,10,10,2802.0,2802.0,2802.0,0.0,5.0,0.003,,,,2802.0,10
+MediDrone-tiny-n9,9,ts,10,10,2802,2802,2802,0.0,5.0,0.0,,,,2802.0,10
