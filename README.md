@@ -217,6 +217,7 @@ python3 -m GA_kod.tests.test_ga          # Person 2 (~1 min)
 Full numbers: `results/summary.csv`. Figures: `results/figures/`.
 Bosphorus crossings (`results/crossings.csv`): 9 of 18 CW routes, 8 of 17 GA
 and TS routes cross the strait, each crossing route exactly twice.
+Tiny instances: GA and TS reach the exact optimum in 10/10 runs (CW too)
 
 ## Contributions
 
