@@ -10,10 +10,10 @@ an extra penalty.
 
 **Team:** 
 
-Arda Değer    2366055    6055
-Mehmet Emre İlter    2483949    3949
-Tolga Uslu    2366386    6386
-Oğuz Yavuz  2202562  2562
+Arda Değer    2366055    6055 |
+Mehmet Emre İlter    2483949    3949 |
+Tolga Uslu    2366386    6386 |
+Oğuz Yavuz  2202562  2562 |
 
  **Team seed:** 18952
 
